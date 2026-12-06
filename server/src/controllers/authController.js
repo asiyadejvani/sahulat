@@ -6,6 +6,7 @@ import { User, ProviderProfile } from '../models/index.js';
 import { ROLES, ROLE_LIST } from '../constants/index.js';
 import { env } from '../config/env.js';
 import { signToken } from '../utils/jwt.js';
+import { uploadFile, deleteFile } from '../config/cloudinary.js';
 import { AppError } from '../utils/AppError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -90,5 +91,33 @@ export const updateMe = asyncHandler(async (req, res) => {
     if (req.body[key] !== undefined) req.user[key] = req.body[key];
   }
   await req.user.save(); // runs schema validation (phone format, area enum)
+  res.json({ success: true, user: req.user });
+});
+
+/**
+ * PATCH /api/auth/me/avatar  (protected, multipart field "avatar")
+ * Uploads a new profile picture to Cloudinary (folder sahulat/avatars),
+ * saves it on the logged-in user only, and deletes the previous picture.
+ */
+export const updateAvatar = asyncHandler(async (req, res) => {
+  if (!req.file) throw new AppError('Please choose an image', 400);
+
+  const oldPublicId = req.user.avatar?.publicId;
+  const baseUrl = `${req.protocol}://${req.get('host')}`;
+  const { url, publicId } = await uploadFile(req.file, baseUrl, 'sahulat/avatars');
+
+  req.user.avatar = { url, publicId };
+  await req.user.save();
+  await deleteFile(oldPublicId); // clean up after the new one is safely saved
+
+  res.json({ success: true, user: req.user });
+});
+
+/** DELETE /api/auth/me/avatar  - remove own profile picture */
+export const removeAvatar = asyncHandler(async (req, res) => {
+  const oldPublicId = req.user.avatar?.publicId;
+  req.user.avatar = undefined;
+  await req.user.save();
+  await deleteFile(oldPublicId);
   res.json({ success: true, user: req.user });
 });

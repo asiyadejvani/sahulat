@@ -20,3 +20,13 @@ export const uploadDocuments = multer({
   { name: 'cnic', maxCount: 1 },
   { name: 'certificate', maxCount: 1 },
 ]);
+
+/** Profile picture: one image (no PDF), max 2 MB, field name "avatar". */
+export const uploadAvatar = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+  fileFilter(_req, file, cb) {
+    if (['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)) cb(null, true);
+    else cb(new AppError('Profile picture must be JPG, PNG or WEBP', 400));
+  },
+}).single('avatar');

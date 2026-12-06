@@ -32,8 +32,8 @@ const ACTIVE_STATUSES = [
 /** Fields shown when a booking is returned (no passwords, no internal data). */
 const populateBooking = (query) =>
   query
-    .populate('customer', 'name phone area')
-    .populate('provider', 'name phone area')
+    .populate('customer', 'name phone area avatar')
+    .populate('provider', 'name phone area avatar')
     .populate('service', 'name category minPrice maxPrice');
 
 /** Escape user text before using it inside a RegExp. */
@@ -182,6 +182,15 @@ export const updateBookingStatus = asyncHandler(async (req, res) => {
   const booking = req.resource;
 
   checkRolePermission(req.user, booking, next);
+
+  // Defence in depth: a provider who is not (or no longer) verified by an admin
+  // cannot move jobs, even if a booking was assigned to them earlier.
+  if (req.user.role === ROLES.PROVIDER && next !== BOOKING_STATUS.CANCELLED) {
+    const profile = await ProviderProfile.findOne({ user: req.user._id }).select('verificationStatus');
+    if (profile?.verificationStatus !== VERIFICATION_STATUS.VERIFIED) {
+      throw new AppError('Only admin-verified providers can work on jobs', 403);
+    }
+  }
   booking.changeStatus(next, req.user, note); // throws 400 on illegal transition
 
   let fee = 0;

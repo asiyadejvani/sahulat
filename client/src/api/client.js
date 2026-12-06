@@ -6,8 +6,11 @@
  */
 import axios from 'axios';
 
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-export const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
+// In development the Vite proxy (vite.config.js) forwards /api and /socket.io
+// to the Express server, so the app talks to its own origin.
+// For a deployed build set VITE_API_BASE / VITE_SOCKET_BASE to the server URL.
+export const API_URL = import.meta.env.VITE_API_BASE || '/api';
+export const SOCKET_URL = import.meta.env.VITE_SOCKET_BASE || window.location.origin;
 export const TOKEN_KEY = 'sahulat_token';
 
 const api = axios.create({ baseURL: API_URL });

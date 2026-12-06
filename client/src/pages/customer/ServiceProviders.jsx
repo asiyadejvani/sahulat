@@ -8,8 +8,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { AREAS, TIME_SLOTS } from '../../utils/constants';
+import ServiceArt from '../../components/ServiceArt';
 import { pkr, tomorrow } from '../../utils/format';
-import { Button, Empty, ErrorNote, Field, PageHeader, Spinner, VerifiedBadge } from '../../components/ui';
+import { Avatar, Button, Empty, ErrorNote, Field, PageHeader, Spinner, VerifiedBadge } from '../../components/ui';
 
 export default function ServiceProviders() {
   const { id } = useParams();
@@ -63,6 +64,7 @@ export default function ServiceProviders() {
   return (
     <div className="mx-auto max-w-7xl px-5 py-14">
       <Link to="/services" className="text-xs text-muted">← All services</Link>
+      <ServiceArt service={service} className="mb-8 mt-4 h-44" />
       <PageHeader eyebrow={service.category} title={service.name}>
         <div className="w-56">
           <Field label="Your area">
@@ -84,9 +86,12 @@ export default function ServiceProviders() {
           {providers.map((p) => (
             <div key={p._id} className={`rounded-xl bg-card p-5 ${selected?._id === p._id ? 'ring-2 ring-ink' : ''}`}>
               <div className="flex items-start justify-between gap-2">
-                <div>
+                <div className="flex items-center gap-3">
+                  <Avatar user={p.user} size={40} />
+                  <div>
                   <p className="font-medium">{p.user?.name}</p>
                   <p className="text-xs text-muted">{p.experienceYears} yrs experience · ★ {p.ratingAvg?.toFixed(1)}</p>
+                  </div>
                 </div>
                 {p.isVerified ? <VerifiedBadge /> : <span className="text-[11px] text-muted">Verification pending</span>}
               </div>

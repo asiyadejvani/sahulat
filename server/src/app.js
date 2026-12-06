@@ -19,8 +19,10 @@ import { LOCAL_UPLOAD_DIR } from './config/cloudinary.js';
 
 const app = express();
 
-// Allow the React app (and only it) to call this API from the browser
-app.use(cors({ origin: env.clientUrl, credentials: true }));
+// Allow only our frontend(s) to call this API from the browser.
+// CLIENT_URL may list several origins: "http://localhost:5173,https://sahulat.vercel.app"
+const allowedOrigins = env.clientUrl.split(',').map((o) => o.trim());
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 
 // Parse JSON bodies; the limit stops very large payloads
 app.use(express.json({ limit: '1mb' }));

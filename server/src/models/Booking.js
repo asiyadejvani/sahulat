@@ -183,7 +183,7 @@ bookingSchema.methods.changeStatus = function changeStatus(next, user, note) {
 // ---------------------------------------------------------------------------
 
 /** Turn history entries into plain comparable strings. */
-const serializeHistory = (entries) =>
+const serializeHistory = (entries = []) =>
   entries.map((e) =>
     JSON.stringify({
       status: e.status,
@@ -199,6 +199,8 @@ const serializeHistory = (entries) =>
  * $locals is a per-document scratch space that is never saved to the database.
  */
 bookingSchema.post('init', function snapshotHistory() {
+  // Some queries load only a few fields (e.g. .select('trackingNumber')): no history to snapshot
+  if (!this.isSelected('statusHistory')) return;
   this.$locals.originalHistory = serializeHistory(this.statusHistory);
 });
 
@@ -210,6 +212,13 @@ bookingSchema.post('init', function snapshotHistory() {
  */
 bookingSchema.pre('save', function protectHistory(next) {
   if (this.isNew) return next();
+
+  // Loaded WITHOUT the history field: allow the save only if history was not touched
+  if (!this.isSelected('statusHistory')) {
+    return this.isModified('statusHistory') || this.isModified('status')
+      ? next(new Error('Load the full booking (with statusHistory) before changing its status'))
+      : next();
+  }
 
   const original = this.$locals.originalHistory || [];
   const current = serializeHistory(this.statusHistory);

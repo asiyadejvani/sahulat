@@ -2,13 +2,15 @@
  * Landing page: studio-grey hero with a big light headline (Veloretti style),
  * category cards, how-it-works, and a public tracking box.
  */
-import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useReveal } from '../hooks/useReveal';
+import { Link } from 'react-router-dom';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { homeFor } from '../utils/constants';
 import { pkr } from '../utils/format';
 import TrackBox from '../components/TrackBox';
+import Hero from '../components/Hero';
 
 const CATEGORY_TEXT = {
   'Home Services': 'AC repair, electricians, plumbers, deep cleaning.',
@@ -19,8 +21,9 @@ const CATEGORY_TEXT = {
 
 export default function Home() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [services, setServices] = useState([]);
+  const scope = useRef(null);
+  useReveal(scope, [services.length]); // hero + cards slide up one after another
 
   useEffect(() => {
     api.get('/services').then(({ data }) => setServices(data.services)).catch(() => {});
@@ -30,30 +33,8 @@ export default function Home() {
   const byCategory = services.reduce((acc, s) => ({ ...acc, [s.category]: [...(acc[s.category] || []), s] }), {});
 
   return (
-    <>
-      {/* Hero */}
-      <section className="studio relative">
-        <div className="mx-auto flex min-h-[70vh] max-w-7xl flex-col justify-center px-5 py-24">
-          <p className="eyebrow mb-4 text-white/80">Sahulat · Karachi</p>
-          <h1 className="display max-w-3xl text-5xl text-white md:text-7xl">Everyday Services, Verified.</h1>
-          <p className="mt-6 max-w-md text-sm text-white/85">
-            Book trusted home and health professionals, follow every step live, and pay safely from your Sahulat Wallet.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button
-              onClick={() => navigate(user ? homeFor(user.role) : '/services')}
-              className="rounded-full bg-white px-6 py-3 text-xs font-medium text-ink"
-            >
-              {user ? 'Go to my dashboard' : 'Book a service'}
-            </button>
-            {!user && (
-              <Link to="/signup" className="rounded-full border border-white px-6 py-3 text-xs font-medium text-white">
-                Become a provider
-              </Link>
-            )}
-          </div>
-        </div>
-      </section>
+    <div ref={scope}>
+      <Hero services={services} user={user} homePath={user ? homeFor(user.role) : '/services'} />
 
       {/* Categories */}
       <section className="mx-auto max-w-7xl px-5 py-20">
@@ -65,7 +46,7 @@ export default function Home() {
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {Object.entries(byCategory).map(([category, list]) => (
-            <Link key={category} to={`/services?category=${encodeURIComponent(category)}`} className="group rounded-xl bg-card p-6 transition hover:bg-[#e3e1dc]">
+            <Link key={category} to={`/services?category=${encodeURIComponent(category)}`} className="reveal group rounded-xl bg-card p-6 transition hover:-translate-y-1 hover:bg-[#e3e1dc]">
               <div className="flex items-start justify-between">
                 <h3 className="text-lg font-medium">{category}</h3>
                 <span className="text-xs text-muted">From {pkr(Math.min(...list.map((s) => s.minPrice)))}</span>
@@ -88,7 +69,7 @@ export default function Home() {
             ['Track the job live', 'Requested, accepted, on the way, in progress, completed - updates arrive instantly.'],
             ['Pay once, safely', 'Sahulat Wallet payments are idempotent: a retry can never charge you twice.'],
           ].map(([title, text], i) => (
-            <li key={title} className="flex gap-4">
+            <li key={title} className="reveal flex gap-4">
               <span className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-ink text-[11px]">{i + 1}</span>
               <div>
                 <p className="font-medium">{title}</p>
@@ -109,6 +90,6 @@ export default function Home() {
           <TrackBox dark />
         </div>
       </section>
-    </>
+    </div>
   );
 }

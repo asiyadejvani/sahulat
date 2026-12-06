@@ -23,7 +23,7 @@ import { setIO, userRoom } from '../services/notificationService.js';
 
 export function initSocket(httpServer) {
   const io = new Server(httpServer, {
-    cors: { origin: env.clientUrl, credentials: true },
+    cors: { origin: env.clientUrl.split(',').map((o) => o.trim()), credentials: true },
   });
 
   // ---- JWT authentication middleware for sockets ----

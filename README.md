@@ -195,8 +195,24 @@ Policies used from `sahulat_policies_faq.md`: free cancellation up to 2 hours be
 * Slot-conflict prevention for providers.
 * Wallet top-up, refunds on cancellation, late-cancel fee from policy.
 
+## 9. Deployment (Vercel)
+
+Both apps deploy to Vercel as **two projects** from the same GitHub repo, with the database on **MongoDB Atlas** and files on **Cloudinary**.
+
+| Project | Root directory | Environment variables |
+|---|---|---|
+| API | `server` | `MONGO_URI` (Atlas), `JWT_SECRET`, `JWT_EXPIRES_IN`, `ADMIN_INVITE_CODE`, `CLOUDINARY_*`, `CLIENT_URL` (= frontend URL), `DEFAULT_WALLET_BALANCE` |
+| Web | `client` | `VITE_API_BASE=https://<api>.vercel.app/api`, `VITE_ENABLE_SOCKET=false` |
+
+* `server/api/index.js` is the serverless entry (it re-uses one cached MongoDB connection). `server/vercel.json` sends every path to it.
+* `client/vercel.json` rewrites every path to `index.html`, so React Router pages survive a refresh.
+* Seed Atlas once from your laptop: put the Atlas URI in `server/.env` and run `npm run seed`.
+
+**Real-time on Vercel:** serverless functions cannot keep WebSocket connections open. With `VITE_ENABLE_SOCKET=false`, the frontend switches to **polling**: every 5 seconds it asks `GET /api/notifications`, shows new notifications as toasts, and refreshes the open page.
+On a long-running server (local `npm run dev`, Render, Railway) the full **Socket.IO** mode runs: JWT-authenticated sockets and instant push. The client also falls back to polling automatically whenever the socket disconnects.
+
 ## 7. Known limitations (honest notes)
-* If the Cloudinary keys are left as placeholders, documents are stored in `server/uploads/` and served locally (a warning is printed at startup). With real keys they go to Cloudinary.
+* On Vercel, uploads require Cloudinary keys (there is no permanent disk). Locally, if the Cloudinary keys are left as placeholders, documents are stored in `server/uploads/` and served locally (a warning is printed at startup). With real keys they go to Cloudinary.
 * Wallet operations use atomic single-document updates plus compensation instead of MongoDB multi-document transactions, so they also work on a standalone local MongoDB.
 * Reviews, CSV/PDF export and a full availability calendar are not implemented.
 * Payment is simulated; there is no real money.

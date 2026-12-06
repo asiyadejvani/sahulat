@@ -133,9 +133,10 @@ export const adminListProviders = asyncHandler(async (req, res) => {
 
   const [providers, total] = await Promise.all([
     ProviderProfile.find(filter)
-      .populate('user', 'name email phone area isActive')
+      .populate('user', 'name email phone area isActive avatar')
       .populate('service', 'name category')
-      .sort({ createdAt: -1 })
+      // Alphabetical status order puts Pending first, then Rejected, then Verified
+      .sort({ verificationStatus: 1, createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit),
     ProviderProfile.countDocuments(filter),

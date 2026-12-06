@@ -30,25 +30,45 @@ export const LOCAL_UPLOAD_DIR = path.resolve('uploads');
 /**
  * Upload one file held in memory (from multer.memoryStorage).
  * @param {Express.Multer.File} file
- * @param {string} baseUrl  e.g. http://localhost:5000 (used only for local fallback URLs)
+ * @param {string} _baseUrl  kept for backwards compatibility (local files now use relative URLs)
+ * @param {string} [targetFolder]  Cloudinary folder (documents by default)
  * @returns {Promise<{url: string, publicId: string}>}
  */
-export function uploadFile(file, baseUrl) {
+export function uploadFile(file, _baseUrl, targetFolder = folder) {
   if (isCloudinaryConfigured) {
     // upload_stream lets us send the buffer directly, without writing a temp file
     return new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
-        { folder, resource_type: 'auto' }, // 'auto' accepts images and PDFs
+        { folder: targetFolder, resource_type: 'auto' }, // 'auto' accepts images and PDFs
         (error, result) => (error ? reject(error) : resolve({ url: result.secure_url, publicId: result.public_id }))
       );
       stream.end(file.buffer);
     });
   }
 
+  // Serverless hosts (Vercel) have no permanent disk: Cloudinary is required there
+  if (process.env.VERCEL) {
+    return Promise.reject(Object.assign(new Error('File uploads need Cloudinary keys on Vercel'), { statusCode: 500 }));
+  }
   // Local fallback: random file name so users cannot guess other people's files
   fs.mkdirSync(LOCAL_UPLOAD_DIR, { recursive: true });
   const ext = path.extname(file.originalname).toLowerCase();
   const name = `${crypto.randomUUID()}${ext}`;
   fs.writeFileSync(path.join(LOCAL_UPLOAD_DIR, name), file.buffer);
-  return Promise.resolve({ url: `${baseUrl}/uploads/${name}`, publicId: `local:${name}` });
+  // Relative URL: served by Express at /uploads and reached through the Vite proxy in development
+  return Promise.resolve({ url: `/uploads/${name}`, publicId: `local:${name}` });
+}
+
+/** Delete an old file (e.g. a replaced profile picture). Errors are logged, not thrown. */
+export async function deleteFile(publicId) {
+  if (!publicId) return;
+  try {
+    if (publicId.startsWith('local:')) {
+      fs.rmSync(path.join(LOCAL_UPLOAD_DIR, publicId.slice(6)), { force: true });
+    } else if (isCloudinaryConfigured) {
+      await cloudinary.uploader.destroy(publicId);
+    }
+  } catch (err) {
+    console.warn('[storage] could not delete old file:', err.message);
+  }
 }

@@ -12,7 +12,10 @@ export default function Wallet() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => api.get('/wallet').then(({ data }) => setData(data)), []);
+  const load = useCallback(
+    () => api.get('/wallet').then(({ data }) => setData(data)).catch((err) => setError(err.message)),
+    []
+  );
   useEffect(() => {
     load();
   }, [load]);
@@ -31,7 +34,7 @@ export default function Wallet() {
     }
   };
 
-  if (!data) return <Spinner />;
+  if (!data) return error ? <div className="mx-auto max-w-xl px-5 py-16"><ErrorNote message={error} /></div> : <Spinner />;
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-14">

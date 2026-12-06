@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { dateTime, pkr } from '../utils/format';
 import { StatusBadge } from './ui';
 
-export default function BookingTable({ bookings, show = 'provider' }) {
+/** renderActions(booking) -> optional extra buttons in a last "Actions" column. */
+export default function BookingTable({ bookings, show = 'provider', renderActions }) {
   return (
     <div className="card overflow-x-auto">
       <table className="w-full min-w-[720px] text-left text-sm">
@@ -17,6 +18,7 @@ export default function BookingTable({ bookings, show = 'provider' }) {
             <th className="px-4 py-3 font-medium">Price</th>
             <th className="px-4 py-3 font-medium">Status</th>
             <th className="px-4 py-3 font-medium">Payment</th>
+            {renderActions && <th className="px-4 py-3 text-right font-medium">Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -38,6 +40,7 @@ export default function BookingTable({ bookings, show = 'provider' }) {
               <td className="px-4 py-3">{pkr(b.price)}</td>
               <td className="px-4 py-3"><StatusBadge status={b.status} /></td>
               <td className="px-4 py-3"><StatusBadge status={b.paymentStatus} /></td>
+              {renderActions && <td className="px-4 py-3 text-right">{renderActions(b)}</td>}
             </tr>
           ))}
         </tbody>

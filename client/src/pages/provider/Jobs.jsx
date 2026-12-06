@@ -2,7 +2,8 @@
  * Provider job panel: new requests, active jobs, finished jobs.
  * New-job alerts arrive live (socket) and the list refreshes itself.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useReveal } from '../../hooks/useReveal';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -24,6 +25,8 @@ export default function Jobs() {
   const [counts, setCounts] = useState({});
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
+  const scope = useRef(null);
+  useReveal(scope, [tab, Boolean(jobs)]);
 
   const load = useCallback(async () => {
     const results = await Promise.all(
@@ -55,7 +58,7 @@ export default function Jobs() {
   const status = providerProfile?.verificationStatus;
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-14">
+    <div ref={scope} className="mx-auto max-w-7xl px-5 py-14">
       <PageHeader eyebrow="Provider" title="Job panel">
         <div className="flex items-center gap-2 text-sm">
           {status === 'Verified' ? <VerifiedBadge /> : <StatusBadge status={status || 'Not applied'} />}
@@ -81,7 +84,7 @@ export default function Jobs() {
           {jobs[tab].bookings.map((job) => {
             const next = PROVIDER_NEXT[job.status];
             return (
-              <div key={job._id} className="rounded-xl bg-card p-5">
+              <div key={job._id} className="reveal rounded-xl bg-card p-5 transition hover:-translate-y-0.5">
                 <div className="flex items-start justify-between">
                   <Link to={`/bookings/${job._id}`} className="font-medium underline-offset-4 hover:underline">{job.trackingNumber}</Link>
                   <StatusBadge status={job.status} />

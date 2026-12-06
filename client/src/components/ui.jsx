@@ -84,12 +84,46 @@ export function VerifiedBadge() {
   );
 }
 
-export function Spinner({ label = 'Loading...' }) {
+/**
+ * Animated loader: the SAHULAT wordmark letters rise one after another
+ * while a thin line slides underneath. `fullScreen` covers the whole page
+ * (used while the saved login is being checked).
+ */
+export function Loader({ label = 'Loading', fullScreen = false }) {
+  const letters = 'SAHULAT'.split('');
   return (
-    <div className="flex items-center justify-center gap-3 py-16 text-sm text-muted">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-ink border-t-transparent" />
-      {label}
+    <div className={`loader-fade flex flex-col items-center justify-center gap-5 ${fullScreen ? 'fixed inset-0 z-50 bg-paper' : 'py-20'}`}>
+      <div className="text-xl font-medium tracking-[0.45em] text-ink" aria-hidden>
+        {letters.map((ch, i) => (
+          <span key={i} className="loader-letter" style={{ animationDelay: `${i * 0.12}s` }}>
+            {ch}
+          </span>
+        ))}
+      </div>
+      <div className="relative h-[2px] w-40 overflow-hidden rounded-full bg-line">
+        <div className="loader-line absolute inset-y-0 left-0 w-1/3 rounded-full bg-ink" />
+      </div>
+      <p className="eyebrow" role="status">{label}…</p>
     </div>
+  );
+}
+
+/** Kept for existing pages: same animated loader. */
+export const Spinner = ({ label = 'Loading' }) => <Loader label={label.replace(/\.+$/, '')} />;
+
+/**
+ * Round profile picture with an initials fallback.
+ * user: { name, avatar: { url } }
+ */
+export function Avatar({ user, size = 36 }) {
+  const initials = (user?.name || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const style = { width: size, height: size, fontSize: size * 0.38 };
+  return user?.avatar?.url ? (
+    <img src={user.avatar.url} alt={user.name} style={style} className="shrink-0 rounded-full object-cover ring-1 ring-line" />
+  ) : (
+    <span style={style} className="flex shrink-0 items-center justify-center rounded-full bg-slate font-medium text-white">
+      {initials}
+    </span>
   );
 }
 

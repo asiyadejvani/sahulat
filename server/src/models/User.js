@@ -52,6 +52,11 @@ const userSchema = new mongoose.Schema(
       default: 0,
       min: [0, 'Wallet balance cannot be negative'],
     },
+    // Profile picture stored on Cloudinary (publicId lets us delete the old one)
+    avatar: {
+      url: { type: String },
+      publicId: { type: String },
+    },
     isActive: {
       type: Boolean,
       default: true, // admin can deactivate an account without deleting it
@@ -69,6 +74,16 @@ userSchema.pre('save', async function hashPassword(next) {
   if (!this.isModified('password')) return next();
   const salt = await bcrypt.genSalt(env.bcryptSaltRounds);
   this.password = await bcrypt.hash(this.password, salt);
+  next();
+});
+
+/**
+ * Every new user gets a generated illustrated avatar (DiceBear, seeded by the user id)
+ * until they upload their own photo on the Profile page.
+ */
+export const DEFAULT_AVATAR_BASE = 'https://api.dicebear.com/9.x/notionists/svg?backgroundColor=ebeae6,d8d6d1,c3c0ba&seed=';
+userSchema.pre('save', function setDefaultAvatar(next) {
+  if (this.isNew && !this.avatar?.url) this.avatar = { url: `${DEFAULT_AVATAR_BASE}${this._id}` };
   next();
 });
 

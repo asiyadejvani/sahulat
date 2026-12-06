@@ -47,3 +47,51 @@ body {
     background: radial-gradient(ellipse at 60% 40%, #d8d6d1 0%, #c3c0ba 55%, #aeaaa3 100%);
   }
 }
+
+/* ---------- Animated loader (Veloretti style: letter wave + sliding line) ---------- */
+@keyframes sahulat-wave {
+  0%, 100% { opacity: 0.15; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-6px); }
+}
+@keyframes sahulat-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+@keyframes sahulat-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.loader-letter {
+  display: inline-block;
+  animation: sahulat-wave 1.4s ease-in-out infinite;
+}
+.loader-line {
+  animation: sahulat-slide 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.loader-fade {
+  animation: sahulat-fade-in 0.3s ease-out both;
+}
+
+/* Toast notifications slide in from the right with a small bounce */
+@keyframes sahulat-toast-in {
+  0% { opacity: 0; transform: translateX(110%) scale(0.95); }
+  70% { opacity: 1; transform: translateX(-6px) scale(1); }
+  100% { transform: translateX(0); }
+}
+@keyframes sahulat-toast-bar {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.toast-in { animation: sahulat-toast-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.toast-bar { transform-origin: left; animation: sahulat-toast-bar 4.5s linear forwards; }
+
+/* Infinite services marquee under the hero */
+@keyframes sahulat-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.marquee { animation: sahulat-marquee 40s linear infinite; }
+.marquee:hover { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .marquee, .loader-letter, .loader-line, .toast-in { animation: none; }
+}

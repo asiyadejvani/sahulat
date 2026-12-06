@@ -2,14 +2,14 @@
  * Profile page for every role: account details (editable name/phone/area),
  * plus role-specific info (wallet for customers, verification for providers).
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { AREAS, homeFor } from '../utils/constants';
 import { dateOnly, pkr } from '../utils/format';
-import { Button, ErrorNote, Field, PageHeader, StatusBadge, VerifiedBadge } from '../components/ui';
+import { Avatar, Button, ErrorNote, Field, PageHeader, StatusBadge, VerifiedBadge } from '../components/ui';
 
 export default function Profile() {
   const { user, providerProfile, refreshMe } = useAuth();
@@ -18,6 +18,48 @@ export default function Profile() {
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
     defaultValues: { name: user.name, phone: user.phone || '', area: user.area || '' },
   });
+
+  // ---- Profile picture ----
+  const fileRef = useRef(null);
+  const [preview, setPreview] = useState(null); // local preview before upload
+  const [picBusy, setPicBusy] = useState(false);
+  const [picError, setPicError] = useState('');
+
+  const onPickImage = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // allow choosing the same file again later
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return setPicError('Choose a JPG, PNG or WEBP image');
+    if (file.size > 2 * 1024 * 1024) return setPicError('Image must be under 2 MB');
+
+    setPicError('');
+    setPreview(URL.createObjectURL(file)); // show it instantly
+    setPicBusy(true);
+    try {
+      const body = new FormData();
+      body.append('avatar', file);
+      await api.patch('/auth/me/avatar', body); // Multer -> Cloudinary on the server
+      await refreshMe();
+    } catch (err) {
+      setPicError(err.message);
+    } finally {
+      setPicBusy(false);
+      setPreview(null);
+    }
+  };
+
+  const removePicture = async () => {
+    setPicBusy(true);
+    setPicError('');
+    try {
+      await api.delete('/auth/me/avatar');
+      await refreshMe();
+    } catch (err) {
+      setPicError(err.message);
+    } finally {
+      setPicBusy(false);
+    }
+  };
 
   const onSubmit = async (form) => {
     setError('');
@@ -63,6 +105,33 @@ export default function Profile() {
         </form>
 
         <aside className="space-y-4">
+          {/* Profile picture */}
+          <div className="rounded-xl bg-card p-5 text-center">
+            <div className="relative mx-auto w-fit">
+              {preview ? (
+                <img src={preview} alt="Preview" className="h-28 w-28 rounded-full object-cover opacity-60" />
+              ) : (
+                <Avatar user={user} size={112} />
+              )}
+              {picBusy && (
+                <span className="absolute inset-0 flex items-center justify-center">
+                  <span className="h-8 w-8 animate-spin rounded-full border-2 border-ink border-t-transparent" />
+                </span>
+              )}
+            </div>
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onPickImage} />
+            <div className="mt-4 flex justify-center gap-2">
+              <Button onClick={() => fileRef.current?.click()} loading={picBusy}>
+                {user.avatar?.url ? 'Change photo' : 'Upload photo'}
+              </Button>
+              {user.avatar?.url && !picBusy && (
+                <Button variant="ghost" onClick={removePicture}>Remove</Button>
+              )}
+            </div>
+            <p className="mt-2 text-[11px] text-muted">JPG, PNG or WEBP · max 2 MB</p>
+            {picError && <p className="mt-2 text-xs text-signal">{picError}</p>}
+          </div>
+
           <div className="rounded-xl bg-card p-5 text-sm">
             <p className="eyebrow mb-3">Account</p>
             <p>Role: <strong className="font-medium">{user.role}</strong></p>

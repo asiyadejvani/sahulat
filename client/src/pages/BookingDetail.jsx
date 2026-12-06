@@ -6,7 +6,7 @@
  * - Admin: cancel.
  * The server re-checks every action; buttons only appear when they make sense.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -14,6 +14,7 @@ import { useSocket, useSocketEvent } from '../context/SocketContext';
 import { PROVIDER_NEXT } from '../utils/constants';
 import { dateTime, pkr } from '../utils/format';
 import { Button, ErrorNote, PageHeader, Spinner, StatusBadge, StatusTracker } from '../components/ui';
+import Modal from '../components/Modal';
 
 /**
  * One idempotency key per booking, saved in sessionStorage.
@@ -38,6 +39,9 @@ export default function BookingDetail() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
+  // Duplicate-payment popup: 'processing' (clicked again while paying) or 'replayed' (server says already paid)
+  const [dupPopup, setDupPopup] = useState(null);
+  const paying = useRef(false); // true while a payment request is in flight
 
   const load = useCallback(() => {
     api.get(`/bookings/${id}`).then(({ data }) => setBooking(data.booking)).catch((err) => setError(err.message));
@@ -46,8 +50,8 @@ export default function BookingDetail() {
   useEffect(load, [load]);
 
   // Live update: reload when the server says THIS booking changed
-  useSocketEvent('booking:updated', ({ booking: b }) => {
-    if (b._id === id) load();
+  useSocketEvent('booking:updated', ({ booking: b } = {}) => {
+    if (!b?._id || b._id === id) load(); // polling mode sends no id -> just reload
   });
 
   const changeStatus = async (status) => {
@@ -66,19 +70,28 @@ export default function BookingDetail() {
   };
 
   const pay = async ({ isRetry = false } = {}) => {
+    // Second click while the first payment is still running -> do NOT send again, show a popup
+    if (paying.current) {
+      setDupPopup({ type: 'processing' });
+      return;
+    }
+    paying.current = true;
     setBusy('pay');
     setError('');
     try {
       const { data } = await api.post(`/wallet/pay/${id}`, {}, { headers: { 'Idempotency-Key': getPaymentKey(id) } });
-      pushToast(
-        data.replayed ? 'Already paid - no new charge' : 'Payment successful',
-        data.replayed ? 'The server recognised the same Idempotency-Key and returned the first receipt.' : `${pkr(data.transaction.amount)} paid from your wallet.`
-      );
+      if (data.replayed) {
+        // Server recognised the same Idempotency-Key: no new charge, first receipt returned
+        setDupPopup({ type: 'replayed', amount: data.transaction?.amount, receipt: data.transaction?.receiptNumber });
+      } else {
+        pushToast('Payment successful', `${pkr(data.transaction.amount)} paid from your wallet.`);
+      }
       await refreshMe();
       if (!isRetry) load();
     } catch (err) {
       setError(err.message);
     } finally {
+      paying.current = false;
       setBusy('');
     }
   };
@@ -152,9 +165,14 @@ export default function BookingDetail() {
               <p className="eyebrow">Sahulat Wallet</p>
               <p className="display mt-2 text-3xl">{pkr(booking.price)}</p>
               <p className="mt-1 text-xs text-muted">Balance: {pkr(user.walletBalance)}</p>
-              <Button className="mt-4 w-full" loading={busy === 'pay'} onClick={() => pay()}>
-                Pay now
-              </Button>
+              <button
+                onClick={() => pay()}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-ink px-5 py-2.5 text-xs font-medium text-white transition hover:bg-black"
+              >
+                {busy === 'pay' && <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+                {busy === 'pay' ? 'Processing payment…' : 'Pay now'}
+              </button>
+              <p className="mt-2 text-[11px] text-muted">Protected: a double click or retry never charges twice.</p>
             </div>
           )}
 
@@ -193,6 +211,35 @@ export default function BookingDetail() {
           )}
         </aside>
       </div>
+
+      {/* Duplicate payment popup */}
+      <Modal
+        open={Boolean(dupPopup)}
+        onClose={() => setDupPopup(null)}
+        tone="success"
+        title={dupPopup?.type === 'processing' ? 'Payment already in progress' : 'Already paid - no extra charge'}
+      >
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ok/10 text-xl text-ok">🛡️</span>
+          <div className="text-sm">
+            {dupPopup?.type === 'processing' ? (
+              <p>Your first click is still being processed. We did <strong className="font-medium">not</strong> send a second payment, so you will only be charged once.</p>
+            ) : (
+              <>
+                <p>This booking was already paid{dupPopup?.amount ? <> (<strong className="font-medium">{pkr(dupPopup.amount)}</strong>)</> : ''}. The repeated request was recognised and <strong className="font-medium">no money was deducted again</strong>.</p>
+                {dupPopup?.receipt && <p className="mt-2 text-xs text-muted">Receipt: {dupPopup.receipt}</p>}
+              </>
+            )}
+            <p className="mt-3 text-[11px] text-muted">How: each payment carries a unique Idempotency-Key; the server refuses to charge the same key twice.</p>
+          </div>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          {dupPopup?.type === 'replayed' && (
+            <Link to={`/receipt/${id}`} className="rounded-full border border-ink px-4 py-2 text-xs" onClick={() => setDupPopup(null)}>View receipt</Link>
+          )}
+          <Button onClick={() => setDupPopup(null)}>OK, got it</Button>
+        </div>
+      </Modal>
     </div>
   );
 }

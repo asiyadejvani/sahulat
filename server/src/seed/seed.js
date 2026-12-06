@@ -17,6 +17,7 @@ import bcrypt from 'bcryptjs';
 import { env } from '../config/env.js';
 import { connectDB } from '../config/db.js';
 import { User, Service, ProviderProfile, Booking, Counter } from '../models/index.js';
+import { DEFAULT_AVATAR_BASE } from '../models/User.js';
 import * as models from '../models/index.js';
 import { ROLES, BOOKING_STATUS, VERIFICATION_STATUS, PAYMENT_STATUS } from '../constants/index.js';
 import { readCsv } from './csv.js';
@@ -180,6 +181,11 @@ async function seed() {
   );
   const providerIdByCode = new Map(providerRows.map((r, i) => [r.provider_id, providerUsers[i]._id]));
   console.log(`[seed] ${providerUsers.length} providers`);
+
+  // insertMany skips save hooks, so give imported users their generated avatar here
+  await User.updateMany({ 'avatar.url': { $exists: false } }, [
+    { $set: { avatar: { url: { $concat: [DEFAULT_AVATAR_BASE, { $toString: '$_id' }] } } } },
+  ]);
 
   // ---- 6. Historical bookings + payments ----
   const payments = new Map(readCsv(dataFile('payments.csv')).map((p) => [p.booking_id, p]));

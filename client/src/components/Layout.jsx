@@ -7,6 +7,8 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import NotificationBell from './NotificationBell';
+import ChatBot from './ChatBot';
+import { Avatar } from './ui';
 import { pkr } from '../utils/format';
 
 const LINKS = {
@@ -32,7 +34,7 @@ const LINKS = {
 
 export default function Layout() {
   const { user, logout } = useAuth();
-  const { connected } = useSocket();
+  const { connected, mode } = useSocket();
   const navigate = useNavigate();
   const links = LINKS[user?.role] || LINKS.guest;
 
@@ -67,16 +69,21 @@ export default function Layout() {
                   </Link>
                 )}
                 {/* Small dot shows whether the live connection is up */}
-                <span title={connected ? 'Live updates on' : 'Live updates off'} className={`h-2 w-2 rounded-full ${connected ? 'bg-ok' : 'bg-line'}`} />
+                <span title={connected ? `Live updates on (${mode})` : 'Live updates off'} className={`h-2 w-2 rounded-full ${connected ? 'bg-ok' : 'bg-line'}`} />
                 <NotificationBell />
-                <Link to="/profile" className="hidden text-right sm:block" title="My profile">
-                  <p className="text-xs font-medium leading-tight">{user.name}</p>
-                  <p className="text-[10px] uppercase tracking-wider text-muted">{user.role}</p>
+                <Link to="/profile" className="flex items-center gap-2" title="My profile">
+                  <Avatar user={user} size={32} />
+                  <span className="hidden text-left sm:block">
+                    <span className="block text-xs font-medium leading-tight">{user.name}</span>
+                    <span className="block text-[10px] uppercase tracking-wider text-muted">{user.role}</span>
+                  </span>
                 </Link>
                 <button
                   onClick={() => {
+                    // Leave the protected page first, so the next user who logs in
+                    // is not sent back to the previous user's page
+                    navigate('/login', { replace: true });
                     logout();
-                    navigate('/login');
                   }}
                   className="text-[11px] uppercase tracking-[0.12em] text-muted hover:text-ink"
                 >
@@ -108,6 +115,9 @@ export default function Layout() {
       <main className="flex-1">
         <Outlet />
       </main>
+
+      {/* Help chat for customers and visitors */}
+      {(!user || user.role === 'Customer') && <ChatBot />}
 
       <footer className="bg-night text-white/70">
         <div className="mx-auto grid max-w-7xl gap-8 px-5 py-12 text-sm md:grid-cols-4">
