@@ -40,7 +40,10 @@ npm run dev                   # http://localhost:5173
 | Provider, verified (AC Repair: DHA, Clifton, PECHS, Gulshan) | provider@sahulat.pk | Provider@123 |
 | Provider, pending verification | pending.provider@sahulat.pk | Provider@123 |
 
-The 1,200 imported customers and 180 imported providers from the Data Pack can log in with `Sahulat@123`.
+The 1,200 imported customers and 180 imported providers from the Data Pack can log in with `Sahulat@123`
+(provider emails follow `firstname.lastname.p0XXX@sahulat.pk`, e.g. `usman.malik.p0127@sahulat.pk`; customer emails are in `customers.csv`).
+**The login page has a "Demo accounts" panel: one click logs in as any listed admin, customer or provider.**
+`npm run verify-all` (server) marks every pending provider as verified, which helps for demos.
 Admin sign-up needs `ADMIN_INVITE_CODE` from `server/.env`. The login page has one-click demo buttons.
 
 ### Live demo script (one booking from request to completion)

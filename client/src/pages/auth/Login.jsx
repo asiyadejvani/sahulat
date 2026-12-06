@@ -8,19 +8,49 @@ import { Button, ErrorNote, Field } from '../../components/ui';
 import AuthShell from '../../components/AuthShell';
 import TrackBox from '../../components/TrackBox';
 
-// Seeded demo accounts (see server/src/seed/seed.js and README)
-const DEMO = [
-  ['Customer', 'customer@sahulat.pk', 'Customer@123'],
-  ['Provider', 'provider@sahulat.pk', 'Provider@123'],
-  ['Admin', 'admin@sahulat.pk', 'Admin@123'],
-];
+// Demo logins (synthetic Sahulat Data Pack users created by `npm run seed`).
+// One click fills the form and logs in, so evaluators need no passwords.
+const DATA_PACK_PASSWORD = 'Sahulat@123';
+const DEMO_GROUPS = {
+  Admin: [{ name: 'Sahulat Admin', note: 'Admin dashboard', email: 'admin@sahulat.pk', password: 'Admin@123' }],
+  Customer: [
+    { name: 'Ayesha Khan', note: 'DHA · wallet PKR 20,000', email: 'customer@sahulat.pk', password: 'Customer@123' },
+    { name: 'Tariq Siddiqui', note: 'DHA', email: 'tariq.siddiqui18@example.pk' },
+    { name: 'Kiran Shah', note: 'DHA', email: 'kiran.shah22@example.pk' },
+    { name: 'Maryam Farooqui', note: 'PECHS', email: 'maryam.farooqui21@example.pk' },
+    { name: 'Yasir Mirza', note: 'Gulshan-e-Iqbal', email: 'yasir.mirza2@example.pk' },
+  ],
+  Provider: [
+    { name: 'Bilal Ahmed', note: 'AC Repair · DHA, Clifton', email: 'provider@sahulat.pk', password: 'Provider@123' },
+    { name: 'Kiran Zaidi', note: 'AC Repair · DHA', email: 'kiran.zaidi.p0149@sahulat.pk' },
+    { name: 'Usman Farooqui', note: 'AC Repair', email: 'usman.farooqui.p0033@sahulat.pk' },
+    { name: 'Usman Malik', note: 'Electricity Bill · DHA', email: 'usman.malik.p0127@sahulat.pk' },
+    { name: 'Kiran Ansari', note: 'GP doctor · DHA, PECHS', email: 'kiran.ansari.p0035@sahulat.pk' },
+    { name: 'Asad Baig', note: 'GP doctor', email: 'asad.baig.p0161@sahulat.pk' },
+    { name: 'Komal Farooqui', note: 'Internet Bill · DHA', email: 'komal.farooqui.p0047@sahulat.pk' },
+    { name: 'Rabia Raza', note: 'Quran Tutor', email: 'rabia.raza.p0025@sahulat.pk' },
+    { name: 'Hina Raza', note: 'Plumber (applies for verification)', email: 'pending.provider@sahulat.pk', password: 'Provider@123' },
+  ],
+};
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState('');
+  const [demoTab, setDemoTab] = useState('Customer');
+  const [busyEmail, setBusyEmail] = useState('');
   const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm();
+
+  /** One-click demo login: fills the form (visible) and logs in. */
+  const quickLogin = async (acc) => {
+    const password = acc.password || DATA_PACK_PASSWORD;
+    setValue('email', acc.email);
+    setValue('password', password);
+    setBusyEmail(acc.email);
+    await onSubmit({ email: acc.email, password });
+    setBusyEmail('');
+  };
 
   const onSubmit = async ({ email, password }) => {
     setError('');
@@ -56,23 +86,37 @@ export default function Login() {
         Don't have an account? <Link to="/signup" className="text-ink underline">Create one</Link>
       </p>
 
+      {/* One-click demo accounts */}
       <div className="mt-8 rounded-xl bg-card p-4">
-        <p className="eyebrow mb-2">Demo accounts</p>
-        <div className="flex flex-wrap gap-2">
-          {DEMO.map(([role, email, password]) => (
-            <button
-              key={role}
-              type="button"
-              onClick={() => {
-                setValue('email', email);
-                setValue('password', password);
-              }}
-              className="rounded-full border border-line bg-white px-3 py-1 text-[11px]"
-            >
-              {role}
+        <div className="mb-3 flex items-center justify-between">
+          <p className="eyebrow">Demo accounts · one click</p>
+          <span className="text-[10px] text-muted">Data Pack password: {DATA_PACK_PASSWORD}</span>
+        </div>
+        <div className="mb-3 grid grid-cols-3 rounded-full bg-white p-1">
+          {Object.keys(DEMO_GROUPS).map((g) => (
+            <button key={g} type="button" onClick={() => setDemoTab(g)} className={`rounded-full py-1.5 text-[11px] font-medium ${demoTab === g ? 'bg-ink text-white' : 'text-muted'}`}>
+              {g}
             </button>
           ))}
         </div>
+        <ul className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+          {DEMO_GROUPS[demoTab].map((acc) => (
+            <li key={acc.email}>
+              <button
+                type="button"
+                onClick={() => quickLogin(acc)}
+                disabled={Boolean(busyEmail)}
+                className="flex w-full items-center justify-between rounded-lg bg-white px-3 py-2 text-left transition hover:ring-1 hover:ring-ink disabled:opacity-60"
+              >
+                <span>
+                  <span className="block text-xs font-medium">{acc.name}</span>
+                  <span className="block text-[10px] text-muted">{acc.note}</span>
+                </span>
+                <span className="text-[11px] font-medium">{busyEmail === acc.email ? 'Logging in…' : 'Log in →'}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <div className="mt-6">
