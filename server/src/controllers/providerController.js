@@ -135,8 +135,8 @@ export const adminListProviders = asyncHandler(async (req, res) => {
     ProviderProfile.find(filter)
       .populate('user', 'name email phone area isActive avatar')
       .populate('service', 'name category')
-      // Alphabetical status order puts Pending first, then Rejected, then Verified
-      .sort({ verificationStatus: 1, createdAt: -1 })
+      // Pending first (alphabetical status order), newest application / re-submission on top
+      .sort({ verificationStatus: 1, updatedAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit),
     ProviderProfile.countDocuments(filter),
