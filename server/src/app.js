@@ -22,13 +22,29 @@ const app = express();
 // Allow only our frontend(s) to call this API from the browser.
 // CLIENT_URL may list several origins: "http://localhost:5173,https://sahulat.vercel.app"
 const allowedOrigins = env.clientUrl.split(',').map((o) => o.trim());
-app.use(cors({ origin: allowedOrigins, credentials: true }));
+// Our Vercel frontend deployments: sahulat-eight.vercel.app, sahulat-git-main-....vercel.app, preview URLs
+const VERCEL_FRONTEND = /^https:\/\/sahulat[a-z0-9-]*\.vercel\.app$/;
+app.use(
+  cors({
+    origin(origin, cb) {
+      // No Origin header = Postman / server-to-server: allowed (auth still required on protected routes)
+      if (!origin || allowedOrigins.includes(origin) || VERCEL_FRONTEND.test(origin)) return cb(null, true);
+      return cb(null, false); // other websites are not allowed to call the API from a browser
+    },
+    credentials: true,
+  })
+);
 
 // Parse JSON bodies; the limit stops very large payloads
 app.use(express.json({ limit: '1mb' }));
 
 // Log each request in the terminal: "GET /api/health 200 3ms"
 if (env.nodeEnv !== 'test') app.use(morgan('dev'));
+
+// Root: friendly message instead of "Route not found" when someone opens the API URL
+app.get('/', (_req, res) => {
+  res.json({ success: true, service: 'Sahulat API', health: '/api/health', docs: 'See README and docs/Sahulat.postman_collection.json' });
+});
 
 // Health check - quick way to confirm the API is up (useful in the live demo)
 app.get('/api/health', (_req, res) => {
