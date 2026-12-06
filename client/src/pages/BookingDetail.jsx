@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useSocket, useSocketEvent } from '../context/SocketContext';
+import { useSocketEvent } from '../context/SocketContext';
 import { PROVIDER_NEXT } from '../utils/constants';
 import { dateTime, pkr } from '../utils/format';
 import { Button, ErrorNote, PageHeader, Spinner, StatusBadge, StatusTracker } from '../components/ui';
@@ -34,7 +34,6 @@ function getPaymentKey(bookingId) {
 export default function BookingDetail() {
   const { id } = useParams();
   const { user, refreshMe } = useAuth();
-  const { pushToast } = useSocket();
   const [booking, setBooking] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -83,9 +82,9 @@ export default function BookingDetail() {
       if (data.replayed) {
         // Server recognised the same Idempotency-Key: no new charge, first receipt returned
         setDupPopup({ type: 'replayed', amount: data.transaction?.amount, receipt: data.transaction?.receiptNumber });
-      } else {
-        pushToast('Payment successful', `${pkr(data.transaction.amount)} paid from your wallet.`);
       }
+      // A fresh payment needs no local toast: the server's stored "Payment successful"
+      // notification already appears as a toast (socket or polling), so we avoid showing it twice.
       await refreshMe();
       if (!isRetry) load();
     } catch (err) {

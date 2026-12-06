@@ -33,6 +33,9 @@ const DEMO_GROUPS = {
   ],
 };
 
+// Flat list for the email box suggestions
+const ALL_DEMO = Object.entries(DEMO_GROUPS).flatMap(([role, list]) => list.map((a) => ({ ...a, role })));
+
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -71,7 +74,26 @@ export default function Login() {
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <Field label="Email address" error={errors.email}>
-          <input className="input" type="email" placeholder="you@example.pk" {...register('email', { required: 'Email is required' })} />
+          {/* Searchable demo list: typing shows matching accounts; picking one also fills the password */}
+          <input
+            className="input"
+            type="email"
+            list="demo-accounts"
+            autoComplete="off"
+            placeholder="you@example.pk  (type a name, e.g. kiran)"
+            {...register('email', {
+              required: 'Email is required',
+              onChange: (e) => {
+                const acc = ALL_DEMO.find((a) => a.email === e.target.value);
+                if (acc) setValue('password', acc.password || DATA_PACK_PASSWORD);
+              },
+            })}
+          />
+          <datalist id="demo-accounts">
+            {ALL_DEMO.map((a) => (
+              <option key={a.email} value={a.email}>{`${a.name} · ${a.role} · ${a.note}`}</option>
+            ))}
+          </datalist>
         </Field>
         <Field label="Password" error={errors.password}>
           <input className="input" type="password" placeholder="Your password" {...register('password', { required: 'Password is required' })} />
