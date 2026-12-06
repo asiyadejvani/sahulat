@@ -85,7 +85,12 @@ async function seed() {
   await connectDB();
 
   // ---- 1. Clean slate, then rebuild indexes (unique email, idempotency key, ...) ----
-  await mongoose.connection.dropDatabase();
+  // Empty every collection (works on MongoDB Atlas, where normal users may not drop a database).
+  // M.collection is the raw driver collection, so model guards (e.g. the immutable ledger) do not apply here.
+  for (const M of Object.values(models)) {
+    await M.createCollection().catch(() => {}); // make sure it exists
+    await M.collection.deleteMany({});
+  }
   await Promise.all(Object.values(models).map((M) => M.syncIndexes()));
   console.log('[seed] Database cleared');
 
