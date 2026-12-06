@@ -89,7 +89,7 @@ export default function Dashboard() {
       {/* KPI cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi icon="📦" tint="bg-[#ebeae6]" label="Total bookings" value={data.totals.bookings} />
-        <Kpi icon="₨" tint="bg-ok/10 text-ok" label="Revenue (simulated)" value={data.totals.revenue} format={(v) => pkr(Math.round(v))} hint={`Live wallet ${pkr(data.totals.walletRevenue)}`} />
+        <Kpi icon="₨" tint="bg-ok/10 text-ok" label="Revenue (simulated)" value={data.totals.revenue} format={(v) => `PKR ${compact(Math.round(v))}`} hint={`Live wallet ${pkr(data.totals.walletRevenue)}`} />
         <Kpi icon="👥" tint="bg-[#e4e6ea]" label="Customers" value={data.totals.customers} hint={`${data.totals.providers} providers`} />
         <Kpi icon="✓" tint="bg-signal/10 text-signal" label="Completion rate" value={completionRate} format={(v) => `${Math.round(v)}%`} hint={`${completed.toLocaleString()} completed`} />
       </div>
@@ -192,8 +192,8 @@ function Kpi({ icon, tint, label, value, format, hint }) {
   return (
     <div className="reveal flex items-center gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-line transition hover:-translate-y-0.5 hover:shadow-md">
       <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg ${tint}`}>{icon}</span>
-      <div className="min-w-0">
-        <p ref={numRef} className="truncate text-2xl font-medium tracking-tight">0</p>
+      <div className="min-w-0 overflow-hidden">
+        <p ref={numRef} className="whitespace-nowrap text-xl font-medium tracking-tight xl:text-2xl">0</p>
         <p className="text-xs text-muted">{label}</p>
         {hint && <p className="text-[11px] text-muted/80">{hint}</p>}
       </div>

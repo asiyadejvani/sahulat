@@ -192,6 +192,7 @@ Policies used from `sahulat_policies_faq.md`: free cancellation up to 2 hours be
 
 ## 6. Stretch goals done
 * QR code on each receipt that opens the public tracking page (limited info).
+* Duplicate-payment protection in the UI as well: a double click sends only one request and shows a popup; a repeated key returns the first receipt.
 * Slot-conflict prevention for providers.
 * Wallet top-up, refunds on cancellation, late-cancel fee from policy.
 
@@ -216,6 +217,7 @@ On a long-running server (local `npm run dev`, Render, Railway) the full **Socke
 * Wallet operations use atomic single-document updates plus compensation instead of MongoDB multi-document transactions, so they also work on a standalone local MongoDB.
 * Reviews, CSV/PDF export and a full availability calendar are not implemented.
 * Payment is simulated; there is no real money.
+* The help chat ("Sahulat Assistant") is a rule-based FAQ bot built on `sahulat_policies_faq.md` plus live tracking lookups. It is not an AI model.
 
 ## 8. AI tools declaration
 As the event rules require: this project was built with help from **Claude (Anthropic)**, an AI coding assistant, for code generation and explanations.
