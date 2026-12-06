@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Secrets - never commit real environment files
+.env
+.env.local
+.env.*.local
+
+# Build output
+dist/
+build/
+
+# Logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Temporary uploads (files go to Cloudinary, not the repo)
+server/uploads/

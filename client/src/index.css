@@ -1,0 +1,49 @@
+/* Tailwind CSS v4 */
+@import "tailwindcss";
+
+/*
+ * Sahulat theme, inspired by the Veloretti Figma template:
+ * warm off-white paper, near-black ink, light-grey product cards,
+ * charcoal sections, one red accent used sparingly.
+ * Each --color-x becomes a Tailwind class: bg-paper, text-ink, border-line, ...
+ */
+@theme {
+  --font-sans: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f4f3f0;   /* page background */
+  --color-card: #ebeae6;    /* product-style grey cards */
+  --color-ink: #121212;     /* text + primary buttons */
+  --color-muted: #6b6b6b;   /* secondary text */
+  --color-line: #e2e0db;    /* borders */
+  --color-slate: #3a3936;   /* dark sections */
+  --color-night: #1a1a1a;   /* footer */
+  --color-signal: #e5322d;  /* accent: alerts, unread badge, cancel */
+  --color-ok: #1f7a4d;      /* verified / completed */
+}
+
+body {
+  @apply bg-paper font-sans text-ink antialiased;
+}
+
+/* Small reusable patterns (kept here so components stay readable) */
+@layer components {
+  .eyebrow {
+    @apply text-[11px] font-medium uppercase tracking-[0.18em] text-muted;
+  }
+  .display {
+    @apply font-light tracking-tight leading-[1.05];
+  }
+  .card {
+    @apply rounded-xl border border-line bg-white;
+  }
+  .field-label {
+    @apply mb-1.5 block text-xs font-medium text-ink;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-ink;
+  }
+  /* Studio-grey gradient used instead of product photos */
+  .studio {
+    background: radial-gradient(ellipse at 60% 40%, #d8d6d1 0%, #c3c0ba 55%, #aeaaa3 100%);
+  }
+}
