@@ -8,7 +8,8 @@
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
     "seed": "node src/seed/seed.js",
-    "avatars": "node src/seed/addAvatars.js"
+    "avatars": "node src/seed/addAvatars.js",
+    "verify-all": "node src/seed/verifyAll.js"
   },
   "engines": {
     "node": ">=18"
